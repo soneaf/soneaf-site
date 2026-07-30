@@ -9,10 +9,29 @@
 <body>
     <div class="container">
         <header>
-            <div class="status-badge">
+            <!--
+                This badge used to read "All Systems Online" as hardcoded text with a
+                permanently-green dot. It asserted health it never measured, and stayed
+                green through a multi-host outage (Cloudflare error 1033 on
+                menu-roundel / menu / tour .soneaf.com).
+
+                It is deliberately NOT replaced with a client-side probe. Every service
+                here is cross-origin from this page and none send CORS headers, so the
+                only available check is fetch(..., {mode:'no-cors'}), which resolves
+                successfully for ANY HTTP response — including the Cloudflare 530 that
+                signals the outage. Such a check would report green for exactly the
+                failure it exists to catch, recreating the original bug behind a more
+                convincing facade.
+
+                The honest fix is server-side: add HTTP monitors in Uptime Kuma, then
+                embed its badge endpoint (/api/badge/<monitor-id>/status), which is an
+                SVG image and therefore not subject to CORS. Until those monitors exist,
+                this element makes no health claim and links to the real status page.
+            -->
+            <a class="status-badge is-neutral" href="https://status.soneaf.com" id="status-badge">
                 <span class="dot"></span>
-                All Systems Online
-            </div>
+                System Status
+            </a>
             <h1>soneaf.com</h1>
             <p class="tagline">Steven's Home Server</p>
             <p class="serving-from" id="serving-from"></p>
@@ -74,8 +93,16 @@
             { icon: '📊', name: 'Uptime Kuma', desc: 'Server Monitoring', href: 'https://status.soneaf.com' },
             { icon: '🔒', name: 'Remote Access', desc: 'Tailscale VPN', href: 'https://stevens-mac-mini.tail829a41.ts.net' },
         ] : [
-            { icon: '🐳', name: 'Portainer', desc: 'Container Management', href: 'https://portainer.fatones.duckdns.org' },
-            { icon: '📊', name: 'Uptime Kuma', desc: 'Server Monitoring', href: 'https://status.fatones.duckdns.org' },
+            // The DuckDNS fallbacks these previously used are broken in two independent
+            // ways: port 443 on fatones.duckdns.org resets the connection (no TLS is
+            // served on the direct path), and nginx has no server_name for the
+            // portainer./status. subdomains, so port 80 falls through to the default
+            // vhost ("JV Frequency") rather than reaching either service.
+            //
+            // The soneaf.com hostnames are public via Cloudflare and resolve from any
+            // network, so they work as a fallback everywhere DuckDNS was meant to cover.
+            { icon: '🐳', name: 'Portainer', desc: 'Container Management', href: 'https://portainer.soneaf.com' },
+            { icon: '📊', name: 'Uptime Kuma', desc: 'Server Monitoring', href: 'https://status.soneaf.com' },
             { icon: '🔒', name: 'Remote Access', desc: 'Tailscale VPN', href: 'https://stevens-mac-mini.tail829a41.ts.net' },
         ];
 
@@ -92,8 +119,12 @@
         document.getElementById('serving-from').textContent = window.location.origin;
         document.getElementById('footer-year').textContent = new Date().getFullYear();
 
-        if (!isSoneaf) {
-            document.getElementById('status-link').href = 'https://status.fatones.duckdns.org';
+        // Tailscale serves Uptime Kuma on a path rather than its own hostname. Off-tailnet
+        // we keep the Cloudflare hostname: the old DuckDNS override sent both the footer
+        // link and the badge to a host that serves no TLS and has no matching vhost.
+        if (isTailscale) {
+            document.getElementById('status-link').href = '/status/';
+            document.getElementById('status-badge').href = '/status/';
         }
     </script>
 </body>

@@ -30,9 +30,12 @@ header {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    background: #0d2e1a;
-    border: 1px solid #1a5c30;
-    color: #4ade80;
+    /* Neutral by default. The green here was previously unconditional, which meant the
+       badge rendered "healthy" regardless of whether anything actually was. Colour is
+       now carried by a state modifier so it can only ever be set deliberately. */
+    background: #1a1a1a;
+    border: 1px solid #333;
+    color: #a1a1aa;
     font-size: 0.75rem;
     font-weight: 600;
     padding: 0.35rem 0.9rem;
@@ -40,19 +43,41 @@ header {
     margin-bottom: 1.5rem;
     letter-spacing: 0.08em;
     text-transform: uppercase;
+    text-decoration: none;
+    transition: border-color 0.15s ease, color 0.15s ease;
 }
+
+.status-badge:hover,
+.status-badge:focus-visible {
+    border-color: #555;
+    color: #e4e4e7;
+}
+
+/* State modifiers — apply only from a real health signal (e.g. an Uptime Kuma
+   badge endpoint), never as a static default. */
+.status-badge.is-online { background: #0d2e1a; border-color: #1a5c30; color: #4ade80; }
+.status-badge.is-degraded { background: #2e2410; border-color: #5c4a1a; color: #fbbf24; }
+.status-badge.is-offline { background: #2e0d0d; border-color: #5c1a1a; color: #f87171; }
 
 .dot {
     width: 7px;
     height: 7px;
-    background: #4ade80;
+    background: currentColor;
     border-radius: 50%;
     animation: pulse 2s infinite;
+}
+
+.status-badge.is-neutral .dot {
+    animation: none;
 }
 
 @keyframes pulse {
     0%, 100% { opacity: 1; }
     50% { opacity: 0.3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .dot { animation: none; }
 }
 
 h1 {
